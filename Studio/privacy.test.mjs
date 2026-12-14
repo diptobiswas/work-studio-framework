@@ -57,5 +57,5 @@ test('Project art and metadata must remain regular local files', t => {
   const file = join(folder, 'icon.png')
   writeFileSync(file, 'unavailable')
   assert.equal(readIcon(file), null)
-  assert(readIcon(realpathSync(new URL('public/studio-crack.png', import.meta.url))))
+  assert(readIcon(realpathSync(new URL('public/blueprint.png', import.meta.url))))
 })

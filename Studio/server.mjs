@@ -103,7 +103,7 @@ createServer(async(req,res)=>{
     const bytes=readIcon(icons.get(req.url))
     return bytes?send(bytes,'image/png'):send({},undefined,404)
    }
-   if(req.url==='/studio-crack.png?v=gold'||req.url==='/studio-crack.png'||req.url==='/favicon.ico')return send(read('public/studio-crack.png'),'image/png')
+   if(req.url==='/blueprint.png'||req.url==='/favicon.ico')return send(read('public/blueprint.png'),'image/png')
    if(req.url==='/mirage-lounge.jpg')return send(read('public/mirage-lounge.jpg'),'image/jpeg')
    if(req.url==='/app.js')return send(js,'text/javascript')
    if(Object.hasOwn(files,req.url))return send(read(files[req.url]),req.url==='/'?'text/html':req.url.endsWith('.css')?'text/css':'image/webp')

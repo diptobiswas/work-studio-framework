@@ -2,9 +2,23 @@
 
 Connect a local workspace to a searchable project dashboard and a walkable 3D studio. Start in **KITCHEN**, the only built-in room. Each web or XcodeGen iOS project you select gets its own room in Mirage. The dashboard also supports ordinary folders.
 
-Use the included Codex skill to adapt both views to the way you work.
+## Start with Codex
 
-## Start locally
+Open the workspace you want to use in Codex and paste this prompt. No download or path edits are needed. Studio runs on macOS with Node.js 26, npm and WebGL 2.
+
+```text
+Build my own Work Studio using the workspace currently open in Codex.
+
+Save the current workspace path first. Clone https://github.com/diptobiswas/work-studio-framework.git into a separate sibling folder. If that location is unavailable, use another writable folder outside my workspace. Never overwrite an existing checkout.
+
+In the clone, read AGENTS.md, README.md, SECURITY.md and .agents/skills/workspace-world/SKILL.md. Follow that skill using my original workspace as the input. Check prerequisites, install the framework dependencies and start Studio locally.
+
+Use my project structure, docs and recent work to understand what I do. Register the relevant projects through Studio’s setup flow. Personalize the searchable dashboard and build a walkable Mirage world around my real workflows. Keep KITCHEN as the design studio, preserve the existing renderer and controls, and make at least one everyday task useful in both views. Keep Codex requests and steering connected to the right projects.
+
+Work only in the clone. Leave my workspace unchanged, skip secrets and private files, and keep everything local. Test the dashboard, enter Mirage, try the main workflow safely and return to the grid. Leave Studio running and give me the local URL, a quick tour and anything you couldn’t verify.
+```
+
+## Start manually
 
 Use macOS, npm and Node.js 26 with `node:sqlite` and `process.execve`. Mirage needs WebGL 2. Run Studio locally on a trusted machine. Read the [security and privacy guide](SECURITY.md) before connecting a workspace.
 

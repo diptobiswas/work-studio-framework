@@ -54,7 +54,7 @@ function Studio(){
  const matches=inWorld?apps:apps.filter(a=>[a.name,a.id,a.build,a.version].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
  const rows=history.filter(h=>matches.some(a=>a.id===h.id))
  const app=apps.find(a=>a.id===modal)
- return <><header><div className="wrap bar"><strong><img className="studio-mark" width="34" height="34" alt="" src="/studio-crack.png"/>Work Studio</strong>
+ return <><header><div className="wrap bar"><strong><img className="studio-mark" width="34" height="34" alt="" src="/blueprint.png"/>Work Studio</strong>
  <div className="tools"><small><i className={offline?'off':''}/>{offline?'Offline':playtest?'Playtest':'Local'}</small>
  {(!setup||offline)&&<Button aria-label="Refresh dashboard" onClick={load}><RefreshCw className={busy?'spin':''}/></Button>}
  {!setup&&!inWorld&&!!apps.length&&<Button className="handoff" aria-label="Customize with Codex" title="Customize with Codex" onClick={()=>{copy('');show('codex')}}><Terminal/><span>Customize with Codex</span></Button>}
