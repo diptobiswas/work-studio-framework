@@ -1,0 +1,28 @@
+{
+  "name": "work-studio-framework",
+  "version": "1.0.0",
+  "description": "Local project dashboard, Mirage and Codex workspace tools",
+  "scripts": {
+    "prestart": "npm run build",
+    "test:frames": "npm run build && node onboarding.test.mjs --frames",
+    "test:rooms": "node rooms/structure.test.mjs && node --test ../sites/studio-brain/kitchen/rooms/kitchen/sightlines.test.mjs ../sites/studio-brain/kitchen/rooms/kitchen/shore.test.mjs",
+    "test": "npm run build && npm run test:rooms && node --test privacy.test.mjs requests/steer-runtime.test.mjs && node onboarding.test.mjs",
+    "start": "node server.mjs",
+    "build": "esbuild app.jsx --bundle --minify --outfile=app.js"
+  },
+  "keywords": [],
+  "author": "Dipto Biswas",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@ui-sdk/core": "^0.1.0-beta.25",
+    "@ui-sdk/react": "^0.1.0-beta.25",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.91.0",
+    "playwright": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yaml": "^2.9.1"
+  },
+  "private": true
+}

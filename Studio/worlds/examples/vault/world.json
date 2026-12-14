@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "name": "Meridian",
+  "quality": "studio",
+  "requirements": {
+    "maxProbeSpacing": 0.25,
+    "minRays": 36,
+    "minMapPixels": 1024,
+    "minMappedFraction": 0.68,
+    "maxTriangles": 160000
+  },
+  "walk": {
+    "bounds": [-4, -7, 4, 7],
+    "spawn": [0, 5.9],
+    "lookAt": [0, 0],
+    "eye": 1.61,
+    "clearance": 0.25
+  },
+  "materials": {
+    "timber": {
+      "color": "#ba784b",
+      "roughness": 0.81,
+      "diffuse": 0.36,
+      "metres": 2,
+      "albedo": "@/oak_veneer_01_diff.webp",
+      "normal": "@/oak_veneer_01_nor_gl.webp",
+      "roughnessMap": "@/oak_veneer_01_rough.webp"
+    },
+    "stone": {
+      "color": "#ece0cc",
+      "roughness": 0.72,
+      "metres": 2.4,
+      "relief": 0.35,
+      "albedo": "@/limestone.webp",
+      "normal": "@/white_plaster_02_nor_gl.webp",
+      "roughnessMap": "@/smooth_concrete_floor_rough.webp"
+    },
+    "patina": { "color": "#353736", "roughness": 0.34, "metalness": 0.65 },
+    "brass": { "color": "#d49b4c", "roughness": 0.28, "metalness": 0.88 },
+    "light": { "color": "#ffd596", "roughness": 0.4, "emission": 4 }
+  },
+  "lights": [
+    {
+      "name": "Clerestory",
+      "direction": [5, 4, -2],
+      "color": "#ffe9ca",
+      "power": 4.8,
+      "sky": "#d0e3fa",
+      "fill": 1.65,
+      "fog": 0.019,
+      "lamps": 1
+    },
+    {
+      "name": "West light",
+      "direction": [-6, 2, 2],
+      "color": "#ffbd82",
+      "power": 5.4,
+      "sky": "#ffdbbc",
+      "fill": 1.1,
+      "fog": 0.024,
+      "lamps": 1.6
+    },
+    {
+      "name": "After hours",
+      "direction": [2, 4, -6],
+      "color": "#a9c3ff",
+      "power": 0.6,
+      "sky": "#45598d",
+      "fill": 0.53,
+      "fog": 0.021,
+      "lamps": 3
+    }
+  ],
+  "light": 0,
+  "exposure": 1.18,
+  "bounce": true,
+  "params": { "bays": 6, "orbitSpeed": 0.19 }
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Mirage · KITCHEN</title>
+    <link rel="icon" href="./mark-causeway.webp" />
+    <link rel="preload" href="./dawn.webp" as="image" />
+    <link rel="preload" href="./mineral.webp" as="image" />
+    <link rel="preload" href="./annex.webp" as="image" />
+    <link rel="preload" href="./wool.webp" as="image" />
+    <link rel="preload" href="./lounge.webp" as="image" />
+    <link rel="preload" href="./contact.webp" as="image" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas
+      id="land"
+      tabindex="0"
+      aria-label="Mirage. Walk with WASD or arrows. Drag to look. F opens Rooms. Inside, C requests an app change."
+    ></canvas>
+    <div id="load" role="status">Mirage</div>
+    <a id="return" href="/" hidden>Return to Studio</a>
+    <header>
+      <button id="rooms" aria-haspopup="dialog" aria-keyshortcuts="F">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M3 18V6l5-2v12zm7 0V6l5-2v12zm7 0V6l4-2v12z" />
+        </svg>
+        Rooms<kbd>F</kbd>
+      </button>
+      <button id="fullscreen" hidden aria-label="Enter fullscreen">
+        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5" />
+          <path d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5" />
+        </svg>
+      </button>
+    </header>
+    <aside id="now" aria-label="Codex activity" hidden>
+      <div id="liveRows"></div>
+      <small id="moreLive" hidden></small>
+    </aside>
+    <aside id="release" role="status" aria-live="polite" hidden>
+      <span>Studio update ready</span>
+      <button id="releaseRefresh">Refresh</button>
+      <button id="releaseLater">Later</button>
+      <button id="releaseToggle" hidden>Update ready ↗</button>
+    </aside>
+    <aside id="studioUpdate" role="status" hidden>
+      <span id="restartLabel">Mac update ready</span>
+      <button id="restartNow">Restart Studio</button>
+      <button id="restartLater">Later</button>
+    </aside>
+    <div id="title">
+      <span>KITCHEN</span>
+      <h1>Mirage</h1>
+    </div>
+    <div id="guide">
+      <span>WASD</span> Walk <i></i> Drag to look <i></i> Double-click for mouse
+      look
+    </div>
+    <div id="stick" aria-label="Drag to walk"><div></div></div>
+    <dialog id="book" aria-labelledby="booktitle">
+      <form method="dialog"><button aria-label="Close rooms">×</button></form>
+      <span>KITCHEN / MIRAGE</span>
+      <div id="bookNav">
+        <h2 id="booktitle">Rooms</h2>
+        <button id="openLog" aria-controls="changeLog" aria-expanded="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>
+          <span>Changelog</span>
+        </button>
+      </div>
+      <section id="changeLog" hidden aria-label="Change requests">
+        <div class="logFilters">
+          <select id="logProject" aria-label="Project">
+            <option value="">All projects</option>
+            <option value="kitchen">Kitchen · Mirage world</option>
+          </select>
+          <span id="logCount"></span>
+        </div>
+        <div id="logEntries"></div>
+      </section>
+      <div id="directory">
+        <div id="places"></div>
+        <section id="threads" aria-labelledby="threadHeading" hidden>
+          <h3 id="threadHeading">Codex</h3>
+          <p id="threadCount" role="status"></p>
+          <div id="threadRows"></div>
+        </section>
+      </div>
+      <div class="studioActions">
+        <a id="dashboard" target="_top">Back to Studio</a>
+        <button id="restartStudio" hidden>Restart Studio</button>
+      </div>
+      <output id="restartStatus" role="status" hidden></output>
+    </dialog>
+    <output id="signal" aria-live="polite"></output>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="symbol-close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M6 18 18 6" />
+      </symbol>
+    </svg>
+    <aside id="desk" aria-label="Office">
+      <button id="write" aria-keyshortcuts="C" hidden>
+        <span class="appArt" aria-hidden="true"></span>
+        <span id="changeLabel">Change</span><kbd aria-hidden="true">C</kbd>
+      </button>
+      <section id="order" hidden aria-label="Change request">
+        <header>
+          <span class="appArt" aria-hidden="true"></span>
+          <div class="project">
+            <strong id="recipient"></strong><small id="reference"></small>
+          </div>
+          <div id="connection" role="status" hidden></div>
+          <button id="projectLog" aria-label="Project changelog" title="Project changelog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>
+          </button>
+          <button
+            id="finishOrder"
+            aria-label="Put away request"
+            aria-keyshortcuts="Escape"
+          >
+            <svg><use href="#symbol-close" /></svg>
+          </button>
+        </header>
+        <aside id="receipt" hidden>
+          <span id="progressText" role="status"></span
+          ><a id="threadLink" hidden>Open Codex ↗</a>
+        </aside>
+        <button id="recoverRequest" hidden>Restore unconfirmed request</button>
+        <button id="screenshot" hidden aria-label="Remove Mirage screenshot" title="Remove screenshot">
+          <img alt="Current Mirage view" />
+          <svg aria-hidden="true"><use href="#symbol-close" /></svg>
+        </button>
+        <textarea
+          id="request"
+          rows="2"
+          maxlength="4000"
+          aria-label="What should change?"
+          placeholder="What should change?"
+        ></textarea>
+        <div id="orderInfo" role="status"></div>
+        <footer>
+          <button
+            id="speak"
+            aria-labelledby="micLabel"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect
+                x="9"
+                y="2"
+                width="6"
+                height="13"
+                rx="3"
+                fill="currentColor"
+                stroke="none"
+              />
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3" />
+            </svg>
+            <span id="micLabel">Speak</span>
+          </button>
+          <button id="stopVoice" hidden>
+            Stop
+          </button>
+          <canvas id="wave" width="264" height="64" aria-hidden="true"></canvas>
+          <span id="macEffort" hidden title="Restart Studio on your Mac to choose effort">Mac default</span>
+          <label class="effort">
+            Effort
+            <select id="effort" aria-label="Reasoning effort">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="xhigh">Extra high</option>
+            </select>
+          </label>
+          <a
+            id="liveStudio"
+            href="/"
+            target="_top"
+            hidden
+            >Open live Studio ↗</a
+          >
+          <button id="submitOrder">
+            <span id="sendLabel">Start Codex</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 20V4m-7 7 7-7 7 7" />
+            </svg>
+          </button>
+        </footer>
+      </section>
+    </aside>
+    <script type="module" src="./mirage.js"></script>
+  </body>
+</html>

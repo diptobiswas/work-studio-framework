@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:image/png;base64,STUDIO-ICON" />
+    <title>Cove · Studio world study</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <canvas
+      id="view"
+      aria-label="Walkable Studio. WASD to walk, drag or use the arrow keys to look. F opens design controls."
+    ></canvas>
+    <button id="menu" aria-controls="panel" aria-expanded="false">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+      >
+        <path d="M3 7h5m5 0h8M3 17h9m5 0h4" />
+        <circle cx="10.5" cy="7" r="2.5" />
+        <circle cx="14.5" cy="17" r="2.5" /></svg
+      ><span id="name">Cove</span><kbd>F</kbd>
+    </button>
+    <section id="panel" aria-label="Design" hidden>
+      <header>
+        <h1>World study</h1>
+        <button aria-label="Close" id="close">×</button>
+      </header>
+      <!--STUDIO-LINKS-->
+      <label>Plan<select id="plan"></select></label>
+      <label>Palette<select id="theme"></select></label>
+      <label>Landmark<select id="feature"></select></label>
+      <label>Light<select id="light"></select></label>
+      <div id="edit"></div>
+      <p id="note"></p>
+      <label>Bounced light<input id="bounce" type="checkbox" checked /></label>
+      <label>Shore sounds<input id="sound" type="checkbox" /></label>
+      <div class="row">
+        <button id="save">Save world</button><button id="recipe">Save recipe</button>
+      </div>
+      <p id="about">
+        Design preview only. The signs show project settings at export. Device status and Codex are
+        disconnected.
+      </p>
+      <p id="guide">
+        Walk with WASD. Drag or use arrows to look. Double-click for mouse look. Esc releases it.
+      </p>
+    </section>
+    <div id="status" role="status">Preparing the light…</div>
+    <div id="hint">WASD to walk &nbsp; · &nbsp; Drag to look</div>
+    <div id="stick" aria-hidden="true"><i></i></div>
+    <script type="application/json" id="settings">
+      /*JSON*/
+    </script>
+    <!-- THREE-LICENSE -->
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>
