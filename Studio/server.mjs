@@ -1,6 +1,7 @@
+import {githubSources} from './github.mjs'
 import {readIcon} from './local-files.mjs'
 import {randomUUID} from 'node:crypto'
-import {canBrowse,chooseFolder,discover,folderProject,register} from './workspace.mjs'
+import {canBrowse,chooseFolder,discover,discoverRepositories,folderProject,register} from './workspace.mjs'
 import {webProject} from './apps/web-project.mjs'
 import {orders} from './orders.mjs'
 import {createServer} from 'node:http'
@@ -108,7 +109,7 @@ createServer(async(req,res)=>{
    if(req.url==='/app.js')return send(js,'text/javascript')
    if(Object.hasOwn(files,req.url))return send(read(files[req.url]),req.url==='/'?'text/html':req.url.endsWith('.css')?'text/css':'image/webp')
   }
-  if(req.method==='POST'&&['/api','/api/preview','/api/browse'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
+  if(req.method==='POST'&&['/api','/api/preview','/api/github','/api/browse'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
    if(req.url==='/api/browse'&&canBrowse)return send(await chooseFolder())
    const chunks=[]
    let length=0
@@ -117,11 +118,14 @@ createServer(async(req,res)=>{
     if(length>65536)return send({error:'Choose a smaller folder.'},undefined,413)
     chunks.push(chunk)
    }
-   const {path,selected}=JSON.parse(Buffer.concat(chunks))
+   const {path,selected,repositories}=JSON.parse(Buffer.concat(chunks))
+   const sources=req.url==='/api/github'?await githubSources(repositories,process.env.STUDIO_DATA?join(dirname(resolve(registry)),'sources'):undefined):null
+   if(sources?.error)return send(sources,undefined,400)
    const d=data()
-   const preview=discover(path,d,project)
+   const roots=sources?.paths??path
+   const preview=Array.isArray(roots)?discoverRepositories(roots,d,project):discover(roots,d,project)
    if(preview.error)return send(preview,undefined,400)
-   if(req.url==='/api/preview')return send(preview)
+   if(req.url!=='/api')return send(preview)
    const error=register(d,preview,selected)
    if(error)return send({error},undefined,409)
    try{save(d)}catch{return send({error:'Couldn’t save your selection. Check write access to the Studio registry.'},undefined,500)}

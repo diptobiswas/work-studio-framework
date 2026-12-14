@@ -31,12 +31,12 @@ const token = app => createHash('sha256').update(JSON.stringify([app.root, app.i
 
 // Only inspect the chosen directory and direct, non-symlink children.
 // Preview and confirmation both use the same discovery rules.
-export function discover(path, registry, nativeProject) {
+export function discover(path, registry, nativeProject, includeChildren = true) {
   const input = path.trim().replace(/^~\//, homedir() + '/')
   if (!input.startsWith('/')) return { error: 'Enter a full path starting with / or ~/.' }
   const root = realpathSync(resolve(input.replace(/\/(?:project\.yml|package\.json|index\.html)$/, '')))
   if (root === '/' || root === realpathSync(homedir())) return { error: 'Choose a more specific folder inside your workspace.' }
-  const entries = readdirSync(root, { withFileTypes: true })
+  const entries = includeChildren ? readdirSync(root, { withFileTypes: true }) : []
   function identify(dir) {
     if (lstatSync(join(dir, 'project.yml'), { throwIfNoEntry: false })?.isFile()) {
       try { return nativeProject(dir, null) } catch {}
@@ -83,4 +83,16 @@ export function register(registry, preview, selected) {
     registry[group] ??= []
     registry[group].push(project.root)
   }
+}
+
+// A GitHub selection names exact repositories. Do not add nested packages.
+export function discoverRepositories(paths, registry, nativeProject) {
+  if (!paths.length || paths.length > 10) return { error: 'Choose 1–10 repositories.' }
+  const projects = []
+  for (const path of paths) {
+    const preview = discover(path, registry, nativeProject, false)
+    if (preview.error) return preview
+    projects.push(...preview.projects)
+  }
+  return { root: 'GitHub', paths, projects }
 }

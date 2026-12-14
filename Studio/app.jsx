@@ -9,7 +9,7 @@ import {Search,LayoutGrid,Plus,ArrowUpRight,RefreshCw,X,Copy,Orbit,Maximize,Smar
 import {Setup} from './setup.jsx'
 
 const playtest=document.documentElement.hasAttribute('data-playtest')
-const prompt = 'Use $workspace-world in this checkout. Use the project folders registered in Studio/projects.json as read-only context. Tailor the existing dashboard and Mirage to my work. Preserve the original rendering, lighting and controls. Keep local paths and private content out of Git.'
+const prompt = 'Use $workspace-world to customize my own copy. Use only the projects registered in Studio/projects.json as read-only context. Find a workflow that connects them and build it into my dashboard and Mirage. Keep local paths and private content out of Git.'
 
 function Icon({app}){
  const [failed,fail]=useState(false)
@@ -88,7 +88,7 @@ function Studio(){
  <dl>{Object.entries(details(app)).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
  <Button className="primary" onClick={()=>copyText(app.root)}><Copy/>{copied||'Copy folder path'}</Button></>:<>
  <DialogTitle>Customize with Codex</DialogTitle>
- <DialogDescription>Open this framework in Codex and paste the prompt below. Codex can then read your registered projects and adapt this dashboard and Mirage.</DialogDescription>
+ <DialogDescription>Open your world folder in Codex and paste this prompt. You can change anything in the template, from dashboard actions to the rooms themselves.</DialogDescription>
  <p className="prompt">{prompt}</p>
  <Button className="primary" onClick={()=>copyText(prompt)}><Copy/>{copied||'Copy prompt'}</Button></>}
  </DialogContent></Dialog></>

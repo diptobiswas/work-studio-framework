@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -93,6 +93,13 @@ async function verify() {
   await shot('setup')
   await phone()
   await shot('setup-phone')
+  await click('GitHub')
+  await shot('github-phone')
+  const repositories = page.locator('#repositories')
+  await repositories.fill('https://github.com.example/repo/name')
+  await click('Clone & review')
+  await page.getByRole('alert').getByText(/owner\/repo/).waitFor()
+  await click('Local folder')
   await folder.fill(join(work, 'Missing'))
   await click('Review projects')
   await page.getByRole('alert').waitFor()
@@ -351,6 +358,30 @@ async function verify() {
   assert.equal((await api('/api', { path: work, selected })).status(), 409)
   assert.deepEqual(JSON.parse(readFileSync(registry)), { paths: [ios], history: [], web: [web, site], folders: [notes] })
   assert(!existsSync(join(web, 'SHOULD_NOT_EXIST')))
+  // Exercise the real GitHub review and registration flow using offline cached checkouts.
+  assert.equal((await api('/api/github', { repositories: 'a/b' }, 'https://example.org')).status(), 404)
+  for (const name of ['service', 'client']) {
+    const root = join(base, 'sources', 'sample', name)
+    mkdirSync(root, { recursive: true })
+    const git = (...args) => execFileSync('/usr/bin/git', args, { cwd: root })
+    git('init', '--quiet', '--template=', '-b', 'main')
+    git('remote', 'add', 'origin', 'https://github.com/sample/' + name + '.git')
+    mkdirSync(join(root, 'nested'))
+    writeFileSync(join(root, 'nested/package.json'), '{}')
+  }
+  await click('Add projects')
+  await click('GitHub')
+  await repositories.fill('sample/service\nhttps://github.com/sample/client')
+  await click('Clone & review')
+  await button('Open dashboard').waitFor()
+  assert.equal(await checks.count(), 2)
+  await page.getByRole('checkbox', { name: /client/ }).press('Space')
+  await click('Open dashboard')
+  await button('Inspect service').waitFor()
+  await page.reload()
+  await button('Inspect service').waitFor()
+  assert.equal(await button('Inspect client').count(), 0)
+  assert.deepEqual(JSON.parse(readFileSync(registry)).folders, [notes, join(base, 'sources/sample/service')])
   assert.deepEqual(errors, [])
   console.log('Setup, project selection, dashboard, reload, Mirage, attachments, steering, queued restart and registry checks passed.')
 }

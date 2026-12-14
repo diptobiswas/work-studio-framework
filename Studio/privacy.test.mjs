@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { repositories } from './github.mjs'
 import assert from 'node:assert/strict'
 import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -58,4 +59,12 @@ test('Project art and metadata must remain regular local files', t => {
   writeFileSync(file, 'unavailable')
   assert.equal(readIcon(file), null)
   assert(readIcon(realpathSync(new URL('public/blueprint.png', import.meta.url))))
+})
+
+test('GitHub setup only accepts bounded lists of public repository addresses', () => {
+  assert.deepEqual(repositories('Org/Web\nhttps://github.com/org/api.git\norg/web'), ['org/web', 'org/api'])
+  for (const input of ['', 123, 'a/..', 'a/.git.git', '-a/b', 'a/b/c', 'https://token@github.com/a/b',
+    'https://github.com.example.com/a/b', 'file:///tmp/repo', 'a/b?x', 'a/b\n'.repeat(11)]) {
+    assert.equal(repositories(input), null)
+  }
 })

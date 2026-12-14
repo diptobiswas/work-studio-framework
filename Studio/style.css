@@ -132,6 +132,10 @@ button:disabled{opacity:.48;cursor:default}
 .setup h1{font-size:clamp(32px,3.35vw,42px);line-height:1.1;letter-spacing:-.05em;text-wrap:balance}
 .setup p{color:#626266;font-size:16px;line-height:1.48;margin:14px 0 32px;text-wrap:pretty}
 .setup label{font-size:14px;font-weight:550}
+.source{display:flex;gap:3px;background:#f2f2f3;padding:4px;border-radius:12px;margin:0 0 20px}
+.source button{flex:1;color:#606064;height:35px;border-radius:9px}
+.source button[aria-pressed=true]{background:white;color:#191919;box-shadow:0 1px 4px #0002}
+.setup textarea{display:block;width:100%;margin:9px 0 12px;padding:11px 13px;font:inherit;line-height:1.5;resize:vertical;border:1px solid #d3d3d6;border-radius:10px}
 .folder-field{gap:8px;margin:9px 0 12px}
 .folder-field input{margin:0;min-width:0;height:46px;padding:0 13px;font-size:16px}
 .folder-field button,.return{background:#f2f2f3;height:46px;padding:0 14px}

@@ -15,6 +15,9 @@ async function post(url, body) {
 
 export function Setup({ adding, canBrowse, onExplore, onFinish, onCancel }) {
   const [path, edit] = useState('')
+  const [github, setGithub] = useState(false)
+  const [repositories, setRepositories] = useState('')
+  const source = github ? repositories : path
   const [review, setReview] = useState(null)
   const [selected, select] = useState([])
   const [pending, wait] = useState('')
@@ -45,10 +48,10 @@ export function Setup({ adding, canBrowse, onExplore, onFinish, onCancel }) {
   function next(event) {
     event.preventDefault()
     if (review) {
-      if (selected.length) run('save', async () => onFinish(await post('/api', { path: review.root, selected })))
-    } else if (path.trim()) {
+      if (selected.length) run('save', async () => onFinish(await post('/api', { path: review.paths || review.root, selected })))
+    } else if (source.trim()) {
       run('preview', async () => {
-        const result = await post('/api/preview', { path })
+        const result = github ? await post('/api/github', { repositories }) : await post('/api/preview', { path })
         select(result.projects.filter(p => !p.existing).map(p => p.key))
         setReview(result)
       })
@@ -64,10 +67,10 @@ export function Setup({ adding, canBrowse, onExplore, onFinish, onCancel }) {
     <form onSubmit={next} aria-busy={!!pending}>
       <div className="steps"><span/><span className={review ? '' : 'future'}/>Step {review ? 2 : 1} of 2</div>
       <h1 id="setup-title" ref={heading} tabIndex={-1}>
-        {review ? 'Choose your projects' : adding ? 'Add projects' : 'Set up your studio'}
+        {review ? 'Choose your projects' : adding ? 'Add projects' : 'What code should your world focus on?'}
       </h1>
       {review ? <>
-        <p>{available.length ? 'Select the projects you want on your dashboard.' : 'Everything in this folder is already on your dashboard.'}</p>
+        <p>{available.length ? 'Choose the projects that belong together in your studio.' : 'Everything here is already on your dashboard.'}</p>
         <div className="selection">
           <span title={review.root}>{review.root.split('/').pop()}</span>
           {available.length > 0 && <span aria-live="polite">{selected.length} selected</span>}
@@ -82,13 +85,26 @@ export function Setup({ adding, canBrowse, onExplore, onFinish, onCancel }) {
               onCheckedChange={checked => select(list => checked ? [...list, p.key] : list.filter(k => k !== p.key))}>
               <CheckboxIndicator><Check aria-hidden="true"/></CheckboxIndicator>
             </Checkbox>
-            <span>{p.name}{p.root !== review.root && p.name !== p.root.split('/').pop() &&
+            <span>{p.name}{review.paths && <span className="dirname">{p.root.split('/').slice(-2).join('/')}</span>}{!review.paths && p.root !== review.root && p.name !== p.root.split('/').pop() &&
               <span className="dirname">{p.root.split('/').pop()}</span>}</span>
             <span>{p.existing ? 'Added' : { web: 'Web', ios: 'iOS', folder: 'Folder' }[p.platform]}</span>
           </label>)}
         </div>
       </> : <>
-        <p>{adding ? 'Choose a project or a folder of projects to add to your dashboard.' : 'Choose a workspace to fill your dashboard with projects. From there, step into Mirage, your 3D studio.'}</p>
+        <p>{adding ? 'Choose another repo or project group for your studio.' : 'Start with one repo or a group of related projects. This template is yours to customize, from the dashboard to every room in Mirage.'}</p>
+        <div className="source" role="group" aria-label="Project source">
+          {['Local folder', 'GitHub'].map((label, i) => <Button type="button" key={label}
+            aria-pressed={github === !!i} disabled={!!pending}
+            onClick={() => { setGithub(!!i); warn('') }}>{label}</Button>)}
+        </div>
+        {github ? <>
+          <label htmlFor="repositories">Public GitHub repos · one per line</label>
+          <textarea id="repositories" ref={input} rows={3} spellCheck={false} autoComplete="off"
+            placeholder={'https://github.com/owner/repo\nowner/another-repo'} value={repositories}
+            readOnly={!!pending} aria-describedby="privacy"
+            onChange={e => { setRepositories(e.target.value); warn('') }}/>
+          <div id="privacy"><LockKeyhole/>Studio downloads or reuses copies in ~/Work Studio Sources. For private repos, choose a local folder.</div>
+        </> : <>
         <label htmlFor="workspace">Workspace folder</label>
         <div className="folder-field">
           <Input ref={input} id="workspace" placeholder="~/Documents/Projects" value={path}
@@ -98,15 +114,16 @@ export function Setup({ adding, canBrowse, onExplore, onFinish, onCancel }) {
             <FolderOpen/>{pending === 'browse' ? 'Choosing…' : 'Browse'}
           </Button>}
         </div>
-        <div id="privacy"><LockKeyhole/>Setup reads local project details. Your files stay on this computer.</div>
+        <div id="privacy"><LockKeyhole/>Choose a repo or a folder of projects. Setup reads local details only.</div>
+        </>}
       </>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         {review && <Button type="button" onClick={back} disabled={!!pending}><ArrowLeft/>Back</Button>}
         {adding && !review && <Button type="button" onClick={onCancel} disabled={!!pending}>Cancel</Button>}
         {review && !available.length ? <Button type="button" className="primary" onClick={onCancel}>Return to dashboard</Button> :
-        <Button type="submit" className="primary" disabled={!!pending || (review ? !selected.length : !path.trim())}>
-          {pending === 'save' ? 'Saving…' : pending === 'preview' ? 'Checking…' : review ? 'Open dashboard' : 'Review projects'}<ArrowRight/>
+        <Button type="submit" className="primary" disabled={!!pending || (review ? !selected.length : !source.trim())}>
+          {pending === 'save' ? 'Saving…' : pending === 'preview' ? (github ? 'Opening repos…' : 'Checking…') : review ? 'Open dashboard' : github ? 'Clone & review' : 'Review projects'}<ArrowRight/>
         </Button>}
       </div>
     </form>
