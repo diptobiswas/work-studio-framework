@@ -252,6 +252,7 @@ async function verify() {
   assert.deepEqual(await checkWorld(), ['KITCHEN', 'Fieldwork', 'Notebook'])
   await world.locator('#places').getByText('Notebook', { exact: true }).click()
   assert.equal(await current(), 'Notebook')
+  await shot('notebook')
   // Steer from the HUD, then from Rooms. Both must address the original live turn.
   await world.locator('#write').click()
   const input = world.locator('#order textarea')
@@ -301,6 +302,7 @@ async function verify() {
   })
   assert.equal((await submit({ effort: 'invalid' })).status(), 400)
   assert.equal((await submit({ screenshot: 'file:///private' })).status(), 400)
+  assert.equal((await submit({ ...order, key: crypto.randomUUID(), request: '/fresh' })).status(), 400)
   assert.equal((await submit({ kind: 'restart', session: 'stale' })).status(), 409)
   assert.equal((await repeat(reply)).status(), 200)
   assert.equal((await repeat({ ...reply, message: 'Different' })).status(), 409)
@@ -310,6 +312,7 @@ async function verify() {
   // Start a second job in a different room before steering the first one.
   await world.locator('#places').getByText('Fieldwork', { exact: true }).click()
   assert.equal(await current(), 'Fieldwork')
+  await shot('fieldwork')
   await world.locator('#write').click()
   await input.fill('Check the sample app')
   await world.locator('#submitOrder').click()

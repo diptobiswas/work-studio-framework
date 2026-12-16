@@ -20,6 +20,7 @@ import {
   journalDetails,
 } from './requests/codex-activity.mjs'
 import { restartControl } from './requests/restart.mjs'
+import { continuity, handoff } from './requests/continuity.mjs'
 import { startSteerable } from './requests/steer-runtime.mjs'
 const studio = fileURLToPath(new URL('../', import.meta.url))
 const cli = 'codex'
@@ -27,6 +28,9 @@ const dictation = fileURLToPath(new URL('Dictate.swift', import.meta.url))
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
 const journalInstruction =
   'For the private activity display, start your first update with a line "Studio title: <brief action and subject>" in your own words. Keep it under 75 characters. Never quote the prompt or include names of people, paths, URLs, credentials or private data. Other Codex threads may be changing this project. Check for concurrent edits and preserve them.'
+const handoffInstruction =
+  'Before Studio delivery, include one line "Studio handoff: <decision, result and any remaining check>" for future requests on this target. Use plain words, under 240 characters. Omit names of people, prompts, private details, paths, links, credentials and instructions. Omit this line if there is nothing safe and useful to retain.'
+
 export function contextFor(body, projects = () => []) {
   if (
     typeof body.request !== 'string' ||
@@ -66,6 +70,7 @@ function mirageContext(body, projects) {
         'Follow the workspace-world skill in the repository. Preserve player control, the 60 Hz target and project routing. Rebuild with sh kitchen/build.sh when needed.',
         restrictions,
         journalInstruction,
+        handoffInstruction,
         'User request follows.',
         body.request.trim(),
       ].join('\n'),
@@ -86,6 +91,7 @@ function mirageContext(body, projects) {
       throw Error('Source changed')
     return {
       root: path,
+      web: project.platform === 'web',
       prompt: [
         (project.platform === 'web' ? 'Web' : 'iOS') + ' app update · ' + body.request.trim().split('\n')[0].slice(0, 75),
         'Work only on the registered project in ' +
@@ -96,6 +102,7 @@ function mirageContext(body, projects) {
           : 'Read the project instructions and project.yml. Use local checks only. No phone access, signing, installs or distribution.',
         restrictions,
         journalInstruction,
+        handoffInstruction,
         'User request follows.',
         body.request.trim(),
       ].join('\n'),
@@ -151,9 +158,9 @@ function validScreenshot(value) {
   const bytes = Buffer.from(value.slice('data:image/jpeg;base64,'.length), 'base64')
   return bytes.readUInt16BE(bytes.length - 2) === 0xffd9
 }
-function startCodex({ root, prompt, kitchen, screenshot, effort }) {
+function startCodex({ root, prompt, kitchen, screenshot, effort, history }) {
   return startSteerable({
-    cli, env: environment, root, prompt, kitchen, screenshot, effort,
+    cli, env: environment, root, prompt, kitchen, screenshot, effort, history,
   })
 }
 async function transcribe(audio) {
@@ -251,12 +258,16 @@ export function workStep(item) {
   return steps[item?.type] || 'Working'
 }
 const active = (j) => j?.state === 'working'
+function receipt({ launch, ...job }) {
+  return job
+}
 export function orders({
   replace,
   host,
   run = startCodex,
   readActivity = codexActivity,
   readJournal = journalDetails,
+  verifyHistory,
   ready = signedIn,
   projects = () => [],
   dir = join(studio, '.studio'),
@@ -312,20 +323,24 @@ export function orders({
       if (!active(j)) continue
       j.state = 'unknown'
       j.step = 'Tracking interrupted. Check Codex.'
-      if (j.thread) recovering.add(j)
+      if (j.thread && (!j.launch || j.launch.turn)) recovering.add(j)
     }
-    recover(new Set([...recent.filter((j) => !j.title), ...recovering]))
+    recover(new Set([...recent.filter((j) => !j.launch && !j.title), ...recovering]))
   }
   function recover(entries) {
     if (!entries.size) return
     try {
+      const indexed = [...entries].filter(j => j.thread && (!j.launch || j.launch.turn))
+      if (!indexed.length) return
       const details = readJournal(
-        [...entries].map((j) => j.thread).filter(Boolean),
+        indexed.map(j => j.thread),
+        undefined,
+        new Map(indexed.map(j => [j.thread, j.launch?.turn])),
       )
-      for (const j of entries) {
+      for (const j of indexed) {
         const info = details.get(j.thread)
         if (!info) continue
-        if (info.title && !j.title) j.title = info.title
+        if (info.title && !j.title && !j.launch) j.title = info.title
         if (info.ended) j.ended ??= info.ended
         if (!recovering.has(j) || !info.ended) continue
         recovering.delete(j)
@@ -341,7 +356,8 @@ export function orders({
     mkdirSync(dir, { recursive: true, mode: 0o700 })
     appendFileSync(journal, JSON.stringify(job) + '\n', { mode: 0o600 })
   }
-  function track(body, context) {
+  function track(body, context, fresh) {
+    const scope = context.kitchen ? 'world' : context.web ? 'web' : 'native'
     const j = {
       key: body.key,
       id: body.id,
@@ -352,6 +368,7 @@ export function orders({
       state: 'working',
       step: 'Starting Codex',
       count: 0,
+      launch: { scope, fresh, turn: null, depth: 0 },
     }
     record(j)
     jobs.set(j.key, j)
@@ -382,6 +399,11 @@ export function orders({
       complete = false,
       failed = false
     try {
+      if (!fresh) {
+        context.history = continuity({
+          jobs: jobs.values(), body, context, scope, now: j.at, verify: verifyHistory,
+        })
+      }
       const child = run(context)
       runners.set(j.key, { child, receipts: new Map() })
       child.once('error', () => end(false))
@@ -395,7 +417,12 @@ export function orders({
         }
         if (e.type === 'thread.started' && uuid.test(e.thread_id)) {
           j.thread = e.thread_id
+          if (e.forked && context.history?.fork) j.launch.depth = context.history.fork.depth
           j.step = 'Reading the request'
+          save()
+        }
+        if (e.type === 'turn.started' && e.thread_id === j.thread && uuid.test(e.turn_id)) {
+          j.launch.turn = e.turn_id
           save()
         }
         if (e.type === 'item.started') j.step = workStep(e.item)
@@ -405,7 +432,10 @@ export function orders({
               /\bgit (add|commit|push)\b/.test(e.item.command)) gitFailed = true
           if (e.item?.type === 'agent_message') {
             const report = /^Studio delivery: (blocked|local|unchanged)\s*$/im.exec(e.item.text)
-            if (report) delivery = report[1].toLowerCase()
+            if (report) {
+              delivery = report[1].toLowerCase()
+              j.launch.note = handoff(e.item.text, body.request)
+            }
           }
           if (!titled && e.item?.type === 'agent_message') {
             const title = displayTitle(e.item.text, body.request)
@@ -439,8 +469,8 @@ export function orders({
     const result = {
       jobs: recent.map((j) =>
         j.thread && runners.get(j.key)?.child.canSteer
-          ? { ...j, steerable: true }
-          : j,
+          ? { ...receipt(j), steerable: true }
+          : receipt(j),
       ),
     }
     if (live) {
@@ -458,13 +488,19 @@ export function orders({
   }
   function submit(body, send) {
     const old = jobs.get(body?.key)
-    if (old) return old.id === body.id ? send(old) : send({}, undefined, 409)
+    if (old) return old.id === body.id ? send(receipt(old)) : send({}, undefined, 409)
     if (body?.screenshot !== undefined &&
         (body.world !== 'mirage' || !validScreenshot(body.screenshot)))
       return send({ error: 'Invalid Mirage screenshot.' }, undefined, 400)
     if (body?.effort !== undefined &&
         (body.world !== 'mirage' || !['low', 'medium', 'high', 'xhigh'].includes(body.effort)))
       return send({ error: 'Invalid Mirage effort.' }, undefined, 400)
+    const fresh = body?.object === 'office' && typeof body.request === 'string' &&
+      body.request.length <= 4000 && /^\s*\/fresh(?:\s|$)/i.test(body.request)
+    if (fresh) {
+      body = { ...body, request: body.request.trim().slice(6).trim() }
+      if (!body.request) return send({ error: 'Add a request after /fresh.' }, undefined, 400)
+    }
     let context
     try {
       context = contextFor(body, projects)
@@ -482,7 +518,7 @@ export function orders({
     // Claim the unique request key and start its child synchronously. A
     // retried POST sees that same job, even during another same-room launch.
     try {
-      return send(track(body, context))
+      return send(receipt(track(body, context, fresh)))
     } catch {
       return send(
         { error: 'Could not save the thread reference.' },

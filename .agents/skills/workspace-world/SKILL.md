@@ -57,3 +57,5 @@ During mouse look, hide the system pointer and quiet the controls. A held tool c
 ## Prove it
 
 Play one real safe loop and one failure/retry loop. Reload mid-task, repeat the final input and check the saved artifact. Time travel between stations, inspect the scene from both directions, turn through vegetation, try small screens and check frame pacing on available hardware. Verify the ordinary workspace still works. Deliver the playable entry point, a short controls guide, the concrete artifact, where evidence came from, and honest limits. Explain which choices depend on this workspace so another person can conjure a different world.
+
+For generated rooms, keep web projects on the east landing and use `kitchen/rooms/ios.js` for native bays. Check the approach, doorway and adjacent room. Preserve target-scoped history in `Studio/requests/continuity.mjs`, including the `/fresh` boundary. Keep steering tied to the active turn. Prior context grants no new permissions.

@@ -44,6 +44,7 @@ layout(location=6) in float station;
 uniform mat4 vp;
 uniform vec3 eye;
 uniform float clock,webShift,boardAspect;
+uniform bool westBank;
 uniform int liveRoom, occupied, panelMask;
 uniform vec4 titleSlot;
 uniform vec4 panelAxes;
@@ -58,7 +59,7 @@ void main(){
   ${materials.position}if(kind==30){
     vec4 slot=room==occupied?titleSlot:vec4(-1.98,1.26,2.72,-7.94);
     vec2 across=room==occupied?panelAxes.xy:vec2(.876,-.483);
-    point.xz-=slot.xw+across*((uv.x-.5)*slot.z)-xyz.xz;
+    point.xz+=mat2(n.z,-n.x,n.x,n.z)*(slot.xw+across*((uv.x-.5)*slot.z)-xyz.xz);
     point.y+=slot.y+.29*slot.z+(uv.y-.5)*slot.z*.364-xyz.y;
   }else if((kind==24||kind==44)&&room==pavilionSlot){
     // The roof beacon and hearth mark share the same face tracking.
@@ -113,7 +114,9 @@ void main(){
     vec3 q=xyz;
     if(kind==28){
       vec2 pivot=vec2(1.014,-3.61);
-      q.xz=pivot+spin(clock*.28+atan(eye.x-webShift-point.x+pivot.x-xyz.x,point.z-eye.z-pivot.y+xyz.z))*(xyz.xz-pivot);
+      vec2 view=eye.xz-vec2(webShift,0.)-point.xz;
+      vec2 relative=(westBank?vec2(-view.y,view.x):-view)+xyz.xz-pivot;
+      q.xz=pivot+spin(clock*.28+atan(-relative.x,relative.y))*(xyz.xz-pivot);
       q.y+=.06*sin(clock*1.27);
     }
     if(kind==31){
@@ -124,7 +127,8 @@ void main(){
       q.y+=flex*.023*flutter;
       norm.xy=spin(flex*flutter*.23)*n.xy;
     }
-    point+=(q-xyz)*vec3(-1.,1.,-1.);
+    vec3 motion=q-xyz;
+    point+=westBank?vec3(motion.z,motion.y,-motion.x):motion*vec3(-1.,1.,-1.);
     local=q;
   }
 #endif
@@ -432,9 +436,9 @@ out vec4 pixel;
       // More web projects reuse the same shell, collision shape and light map.
       // Only signs, floor segments and the transform vary between them.
       const prototype =
-        r.platform === 'world'
+        r.platform !== 'web'
           ? null
-          : extensions.find((e) => e.r.platform !== 'world')
+          : extensions.find((e) => e.r.platform === 'web')
       if (prototype) r.obstacles = prototype.r.obstacles
       const body = prototype
         ? prototype.body
@@ -453,7 +457,7 @@ out vec4 pixel;
         texture: texture(gl.CLAMP_TO_EDGE),
         sphere: r.pavilion
           ? new Sphere(new Vector3(r.x, 2.75, r.z - pavilion.center), 8.68)
-          : new Sphere(new Vector3(r.x, 2.75, r.z - pod.center), 6.8),
+          : new Sphere(new Vector3(r.x + r.s * pod.center, 2.75, r.z + r.c * pod.center), 6.8),
       })
     }
     for (const e of extensions) {
@@ -470,10 +474,12 @@ out vec4 pixel;
         if (lens.intersectsSphere(e.sphere)) {
           if (!e.r.pavilion)
             gl.uniform1f(solid.u.webBuild, e.card?.built ? 1 : 0)
+          gl.uniform1i(solid.u.westBank, e.r.bridge ? 1 : 0)
           gl.uniform1f(solid.u.webShift, e.shift)
           e.body(mirror)
         }
-      if (extensions.length > 2) gl.uniform1f(solid.u.webShift, 0)
+      gl.uniform1i(solid.u.westBank, 0)
+      gl.uniform1f(solid.u.webShift, 0)
     }
     function cutouts(view, eye) {
       use(labels, time, view, eye, 0)

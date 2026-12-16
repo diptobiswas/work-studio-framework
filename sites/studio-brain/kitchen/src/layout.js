@@ -1,3 +1,4 @@
+import { iosBay } from '../rooms/ios.js'
 import { worlds } from '../rooms/worlds.js'
 // The glazed openings, project assignment and solid walls share these local axes.
 // u runs across the facade. Negative v is inside the room.
@@ -44,6 +45,7 @@ export function beamFor(room) {
   return room.exhibit === false ? null : room.beam ?? podBeam
 }
 export const places = wings
+let eastCount = wings.length, nativeCount = 0, west = -17, north = -41
 export function registerProjects(apps) {
   let added = false
   for (const app of apps) {
@@ -54,9 +56,15 @@ export function registerProjects(apps) {
       existing.name = app.name
       continue
     }
-    const n = wings.length
+    const site = app.platform === 'native' ? iosBay(nativeCount++) :
+      { x: eastBay(eastCount++), z: home.z, yaw: home.yaw }
+    if (site.bridge) {
+      west = Math.min(west, site.x - 10)
+      north = Math.min(north, site.z - 5)
+    }
     const wing = {
-      ...place(app.name, eastBay(n), home.z, home.yaw, places.length),
+      ...site,
+      ...place(app.name, site.x, site.z, site.yaw, places.length),
       id: app.id,
       platform: app.platform,
     }
@@ -75,7 +83,7 @@ export function inside(x, z) {
   })
 }
 export function legal(x, z) {
-  if (z < -41 || z > 32 || x < -17 || x > Math.max(14, wings.length * 9.4))
+  if (z < north || z > 32 || x < west || x > Math.max(14, eastCount * 9.4))
     return false
   for (const r of places) {
     const [u, v] = r.local(x, z)
@@ -123,9 +131,15 @@ export function edge(z) {
 export const rightEdge = (z) =>
   7.5 + Math.min(0, z) * 0.351 + Math.sin(z * 0.4) * 0.56
 export function floor(x, z) {
-  if (z >= 10.8 && z < 15.6 && x >= -5.2 && x < 8.65 + 9.4 * (wings.length - 1))
+  for (const r of wings) {
+    if (!r.bridge) continue
+    const { left, right, extension } = r.bridge
+    if (Math.abs(z - r.z) <= 1.8 && x >= left && x <= right) return 0
+    if (extension && x >= right && x <= right + 3.4 && z >= r.z && z <= r.z + 10.5) return 0
+  }
+  if (z >= 10.8 && z < 15.6 && x >= -5.2 && x < 8.65 + 9.4 * (eastCount - 1))
     return 0
-  if (z >= 10.8) return inside(x, z) ? 0 : -0.13
+  if (z >= 10.8 || z < -44) return inside(x, z) ? 0 : -0.13
   const d = Math.min(x - edge(z), rightEdge(z) - x)
   return d >= 0 || inside(x, z) ? 0 : Math.max(-0.13, d * 0.4)
 }

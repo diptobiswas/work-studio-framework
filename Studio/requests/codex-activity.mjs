@@ -20,11 +20,12 @@ const steps = {
 }
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
 
-// Recover only the first turn launched by Studio. A subsequent follow-up in
-// the same thread must not change the original Kitchen request's outcome.
+// Forks can include earlier turns and Desktop can append newer ones. Select
+// the acknowledged Studio turn. Only pre-upgrade receipts use the first turn.
 export function journalDetails(
   threads,
   home = process.env.CODEX_HOME || join(homedir(), '.codex'),
+  turns = new Map(),
 ) {
   const metadata = new Map()
   let state, history
@@ -38,11 +39,14 @@ export function journalDetails(
       timeout: 40,
     })
     const sidebar = state.prepare('SELECT name FROM threads WHERE id=?')
-    const turn = history.prepare(`SELECT status, completed_at FROM thread_turns
+    const first = history.prepare(`SELECT status, completed_at FROM thread_turns
       WHERE thread_id=? ORDER BY rollout_ordinal LIMIT 1`)
+    const exact = history.prepare(`SELECT status, completed_at FROM thread_turns
+      WHERE thread_id=? AND turn_id=?`)
     for (const id of threads) {
       if (!uuid.test(id)) continue
-      const row = turn.get(id)
+      const turn = turns.get(id)
+      const row = turn === undefined ? first.get(id) : exact.get(id, turn)
       metadata.set(id, {
         title: sidebar
           .get(id)
@@ -162,7 +166,7 @@ export function activitySnapshot(read, records, projects) {
         id,
         project,
         title:
-          (job?.state === 'working' && job.title) ||
+          (job?.state === 'working' && (job.title || (job.launch?.depth && project + ' update'))) ||
           turn.title ||
           (project ? project + ' update' : 'Thread · ' + turn.thread.slice(-6)),
         at: turn.at,

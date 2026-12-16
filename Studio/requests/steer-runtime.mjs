@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { createInterface } from 'node:readline'
 import { PassThrough } from 'node:stream'
+import { isDeepStrictEqual } from 'node:util'
+import { withHistory } from './continuity.mjs'
 
 const input = (text, screenshot) => [
   { type: 'text', text, text_elements: [] },
@@ -42,6 +44,7 @@ export function startSteerable({
   env,
   root,
   prompt,
+  history,
   screenshot,
   kitchen,
   effort = kitchen ? 'medium' : undefined,
@@ -81,13 +84,13 @@ export function startSteerable({
       server.once('exit', () => clearTimeout(timer))
     }
   }
-  function request(method, params) {
+  function request(method, params, timeout = 90000) {
     return new Promise((resolve, reject) => {
       if (closed) return reject(Error('This turn has ended.'))
       const id = ++sequence
       const timer = setTimeout(
         () => settle(),
-        method === 'turn/steer' ? 10000 : 90000,
+        method === 'turn/steer' ? 10000 : timeout,
       )
       function settle(reply) {
         clearTimeout(timer)
@@ -100,6 +103,29 @@ export function startSteerable({
       pending.set(id, settle)
       send({ id, method, params })
     })
+  }
+
+  async function branch(params, { threadId, lastTurnId }) {
+    // A fork can inherit the parent's last permissions. Resolve what a fresh
+    // launch would get in this directory without creating a saved conversation
+    // or running a model turn. Never run work under a different policy.
+    const current = await request('thread/start', { ...params, ephemeral: true }, 10000)
+    if (!current?.thread?.ephemeral || !current.sandbox || !current.approvalPolicy) return
+    const { data } = await request('thread/turns/list', {
+      threadId, limit: 1, sortDirection: 'desc', itemsView: 'notLoaded',
+    }, 5000)
+    if (data[0]?.id !== lastTurnId || data[0].status !== 'completed') return
+    const result = await request('thread/fork', {
+      ...params, threadId, lastTurnId, excludeTurns: true,
+      approvalPolicy: current.approvalPolicy, approvalsReviewer: current.approvalsReviewer,
+      model: current.model, modelProvider: current.modelProvider,
+    }, 15000)
+    const t = result.thread
+    if (!t?.id || t.id === threadId || t.forkedFromId !== threadId || t.ephemeral ||
+        t.cwd !== root || result.cwd !== root || t.status?.type !== 'idle') return
+    for (const key of ['approvalPolicy', 'approvalsReviewer', 'sandbox', 'modelProvider', 'model'])
+      if (!isDeepStrictEqual(result[key], current[key])) return
+    return result
   }
 
   Object.defineProperty(job, 'canSteer', { get: () => !closed && !!turnId })
@@ -122,17 +148,21 @@ export function startSteerable({
     })
     send({ method: 'initialized' })
     const params = { cwd: root, sandbox: 'workspace-write' }
-    const result = await request('thread/start', params)
+    // Only thread preparation can fall back. Once turn/start is sent, even
+    // a lost acknowledgement could mean work is running. Never send twice.
+    const fork = history?.fork && await branch(params, history.fork).catch(() => null)
+    const result = fork || await request('thread/start', params)
     threadId = result.thread.id
     if (!threadId) throw Error('Missing thread')
-    publish({ type: 'thread.started', thread_id: threadId })
+    publish({ type: 'thread.started', thread_id: threadId, ...(fork && { forked: true }) })
     const { turn } = await request('turn/start', {
       threadId,
-      input: input(prompt, screenshot),
+      input: input(withHistory(prompt, history?.notes, !!fork), screenshot),
       ...(effort && { effort }),
     })
     if (!turn.id) throw Error('Missing turn')
     turnId = turn.id
+    publish({ type: 'turn.started', thread_id: threadId, turn_id: turnId })
   }
 
   async function listen() {

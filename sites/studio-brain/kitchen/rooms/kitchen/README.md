@@ -17,3 +17,5 @@ The [Blueprint Bin collection](https://github.com/portons/blueprintbin) informed
 - [Grass motion](https://github.com/portons/blueprintbin/blob/main/content/techniques/grass-rendering/implementations/brunosimon-folio-2025.json) keeps the root fixed while [the tip bends](../../src/shore/motion.glsl) in a gust or when a visitor passes.
 
 Run the [frame comparison](../../../../../Studio/mirage-frames.mjs) with `npm run test:frames --prefix Studio` from the framework root. To compare a previous framework revision, append ` -- --against=<commit>`. Use revisions with matching assets apart from the bundle and pavilion bake. Run separately from other graphics tests. Portrait uses browser emulation.
+
+The copper hearth and its five engraved rings share the same center as the idle hologram and live beam. Move them together with `hearthZ` in [room.js](room.js). Keep project labels on their own entrances.

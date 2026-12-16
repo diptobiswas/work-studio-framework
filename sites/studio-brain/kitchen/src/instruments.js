@@ -279,8 +279,10 @@ export function instruments() {
       wingIcon(ctx, room, app, card, design.color)
       return
     }
-    const color = '#6af8ff'
-    threshold(ctx, 0, room.name, world ? room.label : status(state, app), color, 'web')
+    const color = room.ink || '#6af8ff'
+    const phone = c => c.roundRect(-18, -32, 36, 64, 7)
+    threshold(ctx, 0, room.name, world ? room.label : status(state, app), color,
+      room.platform === 'native' ? phone : 'web')
     ctx.save()
     glass(ctx, 14, 295, 996, 354, color)
     ctx.shadowColor = '#1a0a22'
@@ -326,7 +328,14 @@ export function instruments() {
       const img = new Image()
       img.onload = () => {
         ctx.clearRect(336, 666, 352, 352)
+        ctx.save()
+        if (room.platform === 'native') {
+          ctx.beginPath()
+          ctx.roundRect(352, 682, 320, 320, 72)
+          ctx.clip()
+        }
         ctx.drawImage(img, 352, 682, 320, 320)
+        ctx.restore()
         card.rev++
         cardRevision++
       }

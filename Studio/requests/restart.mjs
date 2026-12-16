@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 // No arguments, executable or environment come from a browser request.
 const entry = fileURLToPath(new URL('../server.mjs', import.meta.url))
 const sources = ['../server.mjs', '../orders.mjs', './steer-runtime.mjs',
-  './restart.mjs', '../workspace.mjs', '../windpost.mjs', './codex-activity.mjs', '../local-files.mjs', '../apps/web-project.mjs',
+  './restart.mjs', './continuity.mjs', '../github.mjs', '../workspace.mjs', '../windpost.mjs', './codex-activity.mjs', '../local-files.mjs', '../apps/web-project.mjs',
   '../apps/native-project.mjs', '../mirage-rooms.mjs']
   .map(path => new URL(path, import.meta.url))
 const stamp = () => sources.map(file => statSync(file, { throwIfNoEntry: false })?.mtimeMs).join(',')

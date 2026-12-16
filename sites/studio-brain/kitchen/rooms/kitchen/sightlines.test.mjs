@@ -45,6 +45,8 @@ test('Wall anchors persist across the room and leave clearance for their swivel'
 test('Hearth faces the player on all sides, including the former double-text view', () => {
   for (const [u, v] of [[6,-6.493], [0,-4.96], [-2,-7], [0,-10], [1,-5]]) {
     const f = read(home, u, v).main
+    assert.deepEqual([f.x, f.z], [0, pavilion.center])
+    assert.deepEqual([home.beam.x, home.beam.z], [f.x, f.z])
     assert.equal(f.fade, 1)
     assert.ok(Math.abs((u-f.x)*f.rightX + (v-f.z)*f.rightZ) < 1e-6)
     assert.ok((v-f.z)*f.rightX - (u-f.x)*f.rightZ > 0)

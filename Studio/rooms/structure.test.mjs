@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
 import { roomRegistry } from '../mirage-rooms.mjs'
-import { wings, home, registerProjects } from '../../sites/studio-brain/kitchen/src/layout.js'
+import { wings, home, registerProjects, inside, legal, floor } from '../../sites/studio-brain/kitchen/src/layout.js'
 
 const site = fileURLToPath(new URL('../../sites/studio-brain/', import.meta.url))
 const rooms = join(site, 'kitchen/rooms')
@@ -19,6 +19,25 @@ for (const room of wings) {
 }
 registerProjects([{ id: home.id, name: 'Collision', platform: 'web' }])
 assert.equal(home.name, 'KITCHEN')
+const east = wings.length
+const projects = Array.from({ length: 7 }, (_, i) => ({
+  name: 'Sample ' + i, id: 'project' + i, platform: i === 1 ? 'web' : 'native',
+}))
+assert.ok(registerProjects(projects))
+assert.equal(registerProjects(projects), false)
+assert.ok(Math.abs(wings[east + 1].x - (3.95 + east * 9.4)) < 1e-6)
+for (const room of wings.filter(r => r.platform === 'native')) {
+  assert.equal(room.yaw, Math.PI / 2)
+  assert.equal(inside(...room.at(0, -1)), room)
+  for (let x = room.x - 2; x <= room.bridge.right; x += .1) {
+    assert.ok(legal(x, room.z))
+    assert.equal(floor(x, room.z), 0)
+  }
+  if (room.bridge.extension) for (let z = room.z; z <= room.z + 10.5; z += .1) {
+    assert.ok(legal(room.bridge.right, z))
+    assert.equal(floor(room.bridge.right, z), 0)
+  }
+}
 const invalid = roomRegistry(() => JSON.stringify({ '../escape': 'Test' }))
 assert.equal(invalid.list().length, 0)
 execFileSync(process.execPath, ['kitchen/rooms/assets.mjs', '--check'], { cwd: site })

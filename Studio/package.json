@@ -6,7 +6,7 @@
     "prestart": "npm run build",
     "test:frames": "npm run build && node onboarding.test.mjs --frames",
     "test:rooms": "node rooms/structure.test.mjs && node --test ../sites/studio-brain/kitchen/rooms/kitchen/sightlines.test.mjs ../sites/studio-brain/kitchen/rooms/kitchen/shore.test.mjs",
-    "test": "npm run build && npm run test:rooms && node --test privacy.test.mjs requests/steer-runtime.test.mjs && node onboarding.test.mjs",
+    "test": "npm run build && npm run test:rooms && node --test privacy.test.mjs requests/continuity.test.mjs requests/steer-runtime.test.mjs && node onboarding.test.mjs",
     "start": "node server.mjs",
     "build": "esbuild app.jsx --bundle --minify --outfile=app.js"
   },

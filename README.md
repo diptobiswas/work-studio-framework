@@ -54,6 +54,12 @@ Choose **Effort** for a new request. Double-tap **Command** to attach the curren
 
 Open the history icon in the composer for the project changelog. Each room also shows its latest requests on the wall when history is available.
 
+### Follow up on finished work
+
+Press **C** in the same room and describe the next change. A request like “Make that heading smaller” can branch from a recent finished turn. Each request gets its own thread. Studio can also include up to three short notes from verified work on that target.
+
+Start a new request with `/fresh` to skip earlier context for that target. For example, `/fresh Check the layout on mobile` starts a new history without erasing old receipts. Use **Steer** for work still running.
+
 ### Steer an active request
 
 Select a running Studio job in the activity panel or press **F** and select it in Rooms. Type a follow-up and choose **Steer**. The composer confirms delivery to that turn. If a connection drops, retry the same message without editing it. Closed turns and unrelated desktop threads cannot receive steering messages here.

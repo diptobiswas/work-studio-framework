@@ -77,6 +77,7 @@ export function annex(r, indexed = false) {
   const scene = sceneFor(r)
   if (!r.pavilion) {
     drum(m, scene.trim, 0x385a6a, 0x6ef9fc)
+    // Both project types share the furnished shell and its baked lighting.
     arches(m)
     listeningBays(m, r)
   }
@@ -103,6 +104,15 @@ export function annexSigns(r) {
 }
 export function landing(r) {
   const m = builder()
+  if (r.bridge) {
+    const { left, right } = r.bridge
+    m.box((left + right) / 2, -.103, r.z, right - left, .212, 3.6, cream, M.path)
+    if (r.bridge.extension)
+      m.box(right + 1.7, -.106, r.z + 5.25, 3.4, .212, 10.5, cream, M.path)
+    for (const side of [-1, 1])
+      m.box((left + right) / 2, .008, r.z + side * 1.72, right - left, .012, .036, brass, M.metal)
+    return m.finish()
+  }
   const { left, right } = landingBounds(r)
   m.box(
     (left + right) / 2,

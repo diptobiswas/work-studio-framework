@@ -9,8 +9,9 @@ import { maple } from './maple.js'
 import { seating } from './seating.js'
 import { seeded, pi, M } from '../../src/mesh.js'
 
-const Z = -7.7,
-  copper = 0xd99664,
+import { hearthZ as Z } from './room.js'
+
+const copper = 0xd99664,
   cream = 0xffedcf,
   amber = 0xffc57c
 const flat = [pi / 2, 0, 0]
@@ -249,7 +250,7 @@ export function lounge(m, r) {
 }
 
 export function loungePanels(m, panel, pavilion) {
-  panel(-.5, 1.42, -6.82, 1, 1, M.hearthMark)
+  panel(-.5, 1.42, Z, 1, 1, M.hearthMark)
   panel(-0.5, 6.135, 0.27, 1, 1, M.icon)
   // Tangent to the outer face, clear of the glass and the timber jamb.
   const a = pavilion.gap + 0.2

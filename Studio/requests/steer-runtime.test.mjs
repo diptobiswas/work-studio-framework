@@ -38,15 +38,18 @@ function fixture(opts) {
     assert.equal(packet.method, method)
     return packet
   }
-  async function initialize() {
+  async function handshake() {
     send({ id: (await read('initialize')).id, result: {} })
     await read('initialized')
+  }
+  async function initialize() {
+    await handshake()
     const start = await read('thread/start')
     send({ id: start.id, result: { thread: { id: 'selected' } } })
     const turn = await read('turn/start')
     return { start, turn }
   }
-  return { job, events, send, read, initialize, closed: once(job, 'close') }
+  return { job, events, send, read, handshake, initialize, closed: once(job, 'close') }
 }
 
 const done = {
@@ -109,6 +112,7 @@ test('Steer addresses only the active turn and requires a matching acknowledgeme
   await assert.rejects(job.steer('selected', 'late'))
   assert.deepEqual(events, [
     { type: 'thread.started', thread_id: 'selected' },
+    { type: 'turn.started', thread_id: 'selected', turn_id: 'current' },
     { type: 'turn.completed' },
   ])
 })
@@ -170,4 +174,89 @@ test('A rejected turn never becomes steerable', async () => {
   assert.deepEqual(await closed, [1])
   assert.equal(job.canSteer, false)
   assert.deepEqual(events.at(-1), { type: 'turn.failed' })
+})
+
+const history = {
+  fork: { threadId: 'original', lastTurnId: 'finished', depth: 2 },
+  notes: [{ title: 'Correct lighting', note: 'Diffuser fixed. Check dusk.' }],
+}
+const policy = {
+  approvalPolicy: 'on-request', approvalsReviewer: 'user', modelProvider: 'mock',
+  model: 'test', sandbox: { type: 'workspaceWrite', writableRoots: [] },
+}
+const branch = {
+  cwd: '/project', ...policy,
+  thread: { id: 'selected', cwd: '/project', forkedFromId: 'original', ephemeral: false, status: { type: 'idle' } },
+}
+async function prepare(parentTurn = 'finished') {
+  const f = fixture({
+    history, effort: 'high', screenshot: 'new image',
+  })
+  await f.handshake()
+  const probe = await f.read('thread/start')
+  assert.equal(probe.params.ephemeral, true)
+  f.send({ id: probe.id, result: { ...policy, thread: { ephemeral: true } } })
+  const list = await f.read('thread/turns/list')
+  assert.deepEqual(list.params, {
+    threadId: 'original', itemsView: 'notLoaded', limit: 1, sortDirection: 'desc',
+  })
+  f.send({ id: list.id, result: { data: [{ id: parentTurn, status: 'completed' }] } })
+  return f
+}
+
+test('A verified branch takes its own turn, current permissions, image, effort and steering', async () => {
+  const { send, read, job, events, closed } = await prepare()
+  const fork = await read('thread/fork')
+  assert.deepEqual(fork.params, {
+    threadId: 'original', lastTurnId: 'finished', excludeTurns: true,
+    cwd: '/project', sandbox: 'workspace-write',
+    model: 'test', modelProvider: 'mock', approvalPolicy: 'on-request', approvalsReviewer: 'user',
+  })
+  send({ id: fork.id, result: branch })
+  const turn = await read('turn/start')
+  assert.equal(turn.params.threadId, 'selected')
+  assert.equal(turn.params.effort, 'high')
+  assert.equal(turn.params.input[1].url, 'new image')
+  assert.match(turn.params.input[0].text, /historical evidence.*\n.*\n.*Diffuser fixed.*\ninitial prompt$/)
+  send(started(turn.id), { ...done, params: { ...done.params, turn: { id: 'finished', status: 'completed' } } })
+  await assert.rejects(job.steer('original', 'wrong'))
+  const sent = job.steer('selected', 'right')
+  const steering = await read('turn/steer')
+  assert.equal(steering.params.expectedTurnId, 'current')
+  send({ id: steering.id, result: { turnId: 'current' } }, done)
+  await sent
+  assert.deepEqual(await closed, [0])
+  assert.equal(events[0].forked, true)
+  assert.equal(events[1].turn_id, 'current')
+})
+
+for (const [name, reply] of [
+  ['later desktop turn', null],
+  ['missing rollout', { error: { message: 'private' } }],
+  ['different permissions', { result: { ...branch, sandbox: { type: 'dangerFullAccess' } } }],
+  ['wrong folder', { result: { ...branch, cwd: '/elsewhere' } }],
+  ['wrong parent', { result: { ...branch, thread: { ...branch.thread, forkedFromId: 'other' } } }],
+]) {
+  test(name + ' falls back before submitting the request', async () => {
+    const { send, read, events, closed } = await prepare(reply ? 'finished' : 'desktop')
+    if (reply) send({ id: (await read('thread/fork')).id, ...reply })
+    const start = await read('thread/start')
+    assert.equal(start.params.sandbox, 'workspace-write')
+    assert.equal(start.params.ephemeral, undefined)
+    send({ id: start.id, result: { thread: { id: 'selected' } } })
+    const turn = await read('turn/start')
+    assert.match(turn.params.input[0].text, /Check dusk/)
+    send(started(turn.id), done)
+    assert.deepEqual(await closed, [0])
+    assert.equal(events[0].forked, undefined)
+    assert.doesNotMatch(JSON.stringify(events), /private|Check dusk/)
+  })
+}
+
+test('An uncertain turn start on a fork never triggers resubmission', async () => {
+  const { send, read, events, closed } = await prepare()
+  send({ id: (await read('thread/fork')).id, result: branch })
+  send({ id: (await read('turn/start')).id, error: { message: 'failed' } })
+  assert.deepEqual(await closed, [1])
+  assert.deepEqual(events.map(e => e.type), ['thread.started', 'turn.failed'])
 })

@@ -22,3 +22,5 @@ Use stable IDs for requests, drafts, receipts and history. Render from propertie
 Press C in a project to work on its registered source. Press C in KITCHEN to change Mirage, including the appearance of a project room. A world definition can describe a design destination. It cannot supply a filesystem path or grant access to project data.
 
 Keep personal workspaces out of the distributable framework. Run the [checks](../README.md#verification-and-engine-tools) with synthetic data. Test a change from the door and inside, then visit an unchanged neighbor. Verify the target of a request as well as the pixels.
+
+Project type determines placement. [iOS bays](../sites/studio-brain/kitchen/rooms/ios.js) and web rooms count separately so adding a native project preserves the web landing. [Request history](../Studio/requests/continuity.mjs) follows a validated target and root, independently of its position in the world.
